@@ -2,6 +2,11 @@
 
 set -e
 
+log() {
+  level="$1"; shift
+  printf '[%s] [%-5s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$level" "$*"
+}
+
 if [ ! -z "$TZ" ]
 then
   cp /usr/share/zoneinfo/$TZ /etc/localtime
@@ -12,21 +17,21 @@ rm -f /tmp/copy.pid
 
 if [ -z "$COPY_SRC" ] || [ -z "$COPY_DEST" ]
 then
-  echo "INFO: No COPY_SRC and COPY_DEST found. Starting rclone config"
+  log INFO "No COPY_SRC and COPY_DEST found. Starting rclone config"
   rclone config $RCLONE_OPTS
-  echo "INFO: Define COPY_SRC and COPY_DEST to start copy process."
+  log INFO "Define COPY_SRC and COPY_DEST to start copy process."
 else
   # COPY_SRC and COPY_DEST setup
   # run copy either once or in cron depending on CRON
   if [ -z "$CRON" ]
   then
-    echo "INFO: No CRON setting found. Running copy once."
-    echo "INFO: Add CRON=\"0 0 * * *\" to perform copy every midnight"
+    log INFO "No CRON setting found. Running copy once."
+    log INFO "Add CRON=\"0 0 * * *\" to perform copy every midnight"
     /copy.sh
   else
     if [ -z "$FORCE_COPY" ]
     then
-      echo "INFO: Add FORCE_COPY=1 to perform a copy upon boot"
+      log INFO "Add FORCE_COPY=1 to perform a copy upon boot"
     else
       /copy.sh
     fi
@@ -38,11 +43,11 @@ else
     rm /tmp/crontab.tmp
 
     # Start cron
-    echo "INFO: Starting crond ..."
+    log INFO "Starting crond ..."
     touch /tmp/copy.log
     touch /tmp/crond.log
     crond -b -l 0 -L /tmp/crond.log
-    echo "INFO: crond started"
+    log INFO "crond started"
     tail -F /tmp/crond.log /tmp/copy.log
   fi
 fi

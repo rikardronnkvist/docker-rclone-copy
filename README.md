@@ -36,4 +36,22 @@ A few environment variables allow you to customize the behavior of the copy:
 $ docker run --rm -it -v $(pwd)/config:/config -v /path/to/source:/source -e COPY_SRC="/source" -e COPY_DEST="dest:path" -e TZ="Europe/Stockholm" -e CRON="0 0 * * *" -e  FORCE_COPY=1 ghcr.io/rikardronnkvist/docker-rclone-copy:latest
 ```
 
+### Logging
+
+Everything is logged to stdout, so a Docker log collector such as Grafana Alloy can send it to Loki. Every run ends with a summary line in logfmt, at level `INFO` or, on failure, `ERROR`:
+
+```
+[2026-12-25 04:02:38] [INFO ] SUMMARY status=success duration_s=156 errors=0 files=1143 checks=2572 size_bytes=1602022801
+```
+
+* `status` is `success`, `failure` or `skipped` (empty source, or a previous copy still running)
+* `errors` is the number of error lines from rclone, including errors that a retry solved, and at least 1 on failure
+* `files`, `checks` and `size_bytes` come from the rclone stats, and are left out if `COPY_OPTS` hides them
+
+Example Loki query, where the label depends on your collector:
+
+```logql
+{service="rclone-copy_rclone-copy"} |= "SUMMARY" | logfmt | status="failure"
+```
+
 See [rclone copy docs](https://rclone.org/commands/rclone_copy/) for source/dest syntax and additional options.
